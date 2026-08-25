@@ -1,17 +1,18 @@
-// Initialize Lucide icons and GridStack on page load
+// Initialize Lucide icons and Sortable on page load
 document.addEventListener('DOMContentLoaded', () => {
     if (window.lucide) {
         window.lucide.createIcons();
     }
-    initModularGridStack();
     initSidebarResizer();
+    initSortableDashboard();
 });
 
-// Re-initialize Lucide icons after HTMX content swap
+// Re-initialize Lucide icons and Sortable after HTMX content swap
 document.addEventListener('htmx:afterSwap', () => {
     if (window.lucide) {
         window.lucide.createIcons();
     }
+    initSortableDashboard();
 });
 
 // Re-initialize Lucide icons after HTMX settle
@@ -19,6 +20,7 @@ document.addEventListener('htmx:afterSettle', () => {
     if (window.lucide) {
         window.lucide.createIcons();
     }
+    initSortableDashboard();
 });
 
 /* ==========================================================================
@@ -67,82 +69,87 @@ function initSidebarResizer() {
 }
 
 /* ==========================================================================
-   GRIDSTACK MODULAR DASHBOARD ENGINE (Kéo thả & Co giãn 5 Module)
+   SMOOTH DRAG & DROP DASHBOARD ENGINE (SORTABLEJS)
    ========================================================================== */
-let gridInstance = null;
-const GRID_STORAGE_KEY = 'daily_todo_dashboard_grid_layout_v7';
+const COLUMNS_ORDER_KEY = 'dashboard_priority_columns_order_v1';
 
-function initModularGridStack() {
-    const gridEl = document.querySelector('#dashboard-grid');
-    if (!gridEl || typeof GridStack === 'undefined') return;
+function initSortableDashboard() {
+    // Tự động dọn dẹp bộ nhớ đệm GridStack cũ (nếu có)
+    ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'].forEach(v => {
+        try { localStorage.removeItem('daily_todo_dashboard_grid_layout_' + v); } catch (e) {}
+    });
 
-    try {
-        gridInstance = GridStack.init({
-            column: 12,
-            minRow: 1,
-            cellHeight: 80,
-            animate: true,
-            margin: 0, // Khoảng cách 20px đã được cố định hoàn hảo bằng CSS padding
-            handle: '.grid-stack-handle',
-            resizable: {
-                handles: 'se, sw, s, e'
-            },
-            draggable: {
-                handle: '.grid-stack-handle',
-                scroll: false
-            },
-            disableOneColumnMode: true
-        }, gridEl);
+    if (typeof Sortable === 'undefined') return;
 
-        const checkResponsiveMode = () => {
-            const isMobileOrTablet = window.innerWidth < 1024;
-            if (gridInstance) {
-                gridInstance.setStatic(isMobileOrTablet);
+    // 1. Reorderable Priority Columns (Kéo đổi vị trí 3 cột ưu tiên)
+    const columnsContainer = document.getElementById('priority-columns-container');
+    if (columnsContainer && !columnsContainer._sortableInitialized) {
+        columnsContainer._sortableInitialized = true;
+
+        // Khôi phục thứ tự cột đã lưu
+        try {
+            const savedOrder = localStorage.getItem(COLUMNS_ORDER_KEY);
+            if (savedOrder) {
+                const orderArr = JSON.parse(savedOrder);
+                orderArr.forEach(colId => {
+                    const colEl = columnsContainer.querySelector(`[data-col-id="${colId}"]`);
+                    if (colEl) {
+                        columnsContainer.appendChild(colEl);
+                    }
+                });
             }
-        };
-
-        checkResponsiveMode();
-        window.addEventListener('resize', checkResponsiveMode);
-
-        // Restore saved layout if present
-        const savedLayout = localStorage.getItem(GRID_STORAGE_KEY);
-        if (savedLayout) {
-            try {
-                const parsed = JSON.parse(savedLayout);
-                gridInstance.load(parsed, false);
-                if (window.lucide) window.lucide.createIcons();
-            } catch (e) {}
+        } catch (e) {
+            console.warn('Failed to restore column order:', e);
         }
 
-        // Auto-save layout whenever user moves or resizes widgets (chỉ lưu trên desktop)
-        gridInstance.on('change', () => {
-            if (window.innerWidth < 1024) return;
-            try {
-                const serialized = gridInstance.save(false);
-                localStorage.setItem(GRID_STORAGE_KEY, JSON.stringify(serialized));
-            } catch (err) {
-                console.warn('Failed to save dashboard layout to localStorage:', err);
+        // Khởi tạo Sortable trên thanh nắm đầu mỗi cột
+        Sortable.create(columnsContainer, {
+            handle: '.column-drag-handle',
+            animation: 250,
+            ghostClass: 'sortable-column-ghost',
+            chosenClass: 'sortable-column-chosen',
+            dragClass: 'sortable-column-drag',
+            onEnd: function() {
+                try {
+                    const currentOrder = Array.from(columnsContainer.children)
+                        .map(child => child.getAttribute('data-col-id'))
+                        .filter(Boolean);
+                    localStorage.setItem(COLUMNS_ORDER_KEY, JSON.stringify(currentOrder));
+                } catch (e) {
+                    console.warn('Failed to save column order:', e);
+                }
             }
         });
-    } catch (err) {
-        console.error('Error initializing GridStack:', err);
     }
+
+    // 2. Reorderable Tasks inside/between Priority Columns (Kéo thả việc giữa các cột)
+    const taskListIds = ['high-task-list', 'medium-task-list', 'low-task-list'];
+    taskListIds.forEach(listId => {
+        const listEl = document.getElementById(listId);
+        if (listEl && !listEl._sortableInitialized) {
+            listEl._sortableInitialized = true;
+            Sortable.create(listEl, {
+                group: 'priority-tasks',
+                animation: 200,
+                filter: 'button, a, input, select, textarea, [role="button"]',
+                preventOnFilter: false,
+                ghostClass: 'task-drag-ghost',
+                chosenClass: 'task-drag-chosen'
+            });
+        }
+    });
 }
 
 /**
- * Reset dashboard widgets back to their factory default positions and sizes.
+ * Khôi phục bố cục mặc định ban đầu
  */
 window.resetDashboardLayout = function() {
     try {
-        localStorage.removeItem(GRID_STORAGE_KEY);
-        localStorage.removeItem('daily_todo_dashboard_grid_layout_v5');
-        localStorage.removeItem('daily_todo_dashboard_grid_layout_v4');
-        localStorage.removeItem('daily_todo_dashboard_grid_layout_v3');
-        localStorage.removeItem('daily_todo_dashboard_grid_layout_v2');
-        localStorage.removeItem('daily_todo_dashboard_grid_layout_v1');
+        localStorage.removeItem(COLUMNS_ORDER_KEY);
     } catch (err) {}
     window.location.reload();
 };
+
 
 
 
