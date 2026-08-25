@@ -5,14 +5,10 @@ services:
       dockerfile: docker/Dockerfile
     container_name: todo_app
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
-      - ../app:/app/app
       - ../data:/app/data
-    environment:
-      - ENVIRONMENT=development
-      - DEBUG=True
-      - DATABASE_URL=sqlite:///./data/todo.db
-      - SECRET_KEY=dev-secret-key-docker
+    env_file:
+      - ../.env
     restart: unless-stopped
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
