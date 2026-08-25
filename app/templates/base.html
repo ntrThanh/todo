@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Daily Todo - Personal Task Manager{% endblock %}</title>
+
+    <!-- Prevent Theme Flash (FOUC) Script -->
+    <script>
+        (function() {
+            const storedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (storedTheme === 'dark' || (!storedTheme && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
+    </script>
+
+    <!-- Tailwind CSS (Play CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        },
+                        darkCard: '#131c2e',
+                        darkBg: '#0b1120',
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+
+    <!-- Alpine.js -->
+    <script defer src="https://unpkg.com/alpinejs@3.14.0/dist/cdn.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- GridStack.js (Modular Draggable & Resizable Grid) -->
+    <link href="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack.min.css" rel="stylesheet"/>
+    <script src="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-all.js"></script>
+
+    <!-- Custom Micro-animations & Styles -->
+    <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body 
+    class="h-full bg-slate-100/70 dark:bg-black text-slate-800 dark:text-zinc-100 transition-colors duration-200 font-sans flex overflow-hidden"
+    x-data="{
+        sidebarOpen: false,
+        sidebarCollapsed: localStorage.getItem('sidebar_collapsed') === 'true',
+        sidebarWidth: parseInt(localStorage.getItem('sidebar_width')) || 270,
+        isMobile: window.innerWidth < 1024,
+        isCollapsed() {
+            return !this.isMobile && this.sidebarCollapsed;
+        },
+        init() {
+            window.addEventListener('resize', () => {
+                this.isMobile = window.innerWidth < 1024;
+            });
+        },
+        showAddModal: false,
+        showEditModal: false,
+        showAddCategoryModal: false,
+        showEditCategoryModal: false,
+        showManageCategoryModal: false,
+        showSettingsModal: false,
+        isDark: document.documentElement.classList.contains('dark'),
+        toggleTheme() {
+            this.isDark = !this.isDark;
+            if (this.isDark) {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            }
+            this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        },
+        toggleSidebarCollapse() {
+            if (this.isMobile) return;
+            this.sidebarCollapsed = !this.sidebarCollapsed;
+            localStorage.setItem('sidebar_collapsed', this.sidebarCollapsed);
+            this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        }
+    }"
+    @open-edit-modal.window="showEditModal = true"
+    @close-edit-modal.window="showEditModal = false"
+    @task-created.window="showAddModal = false; const emptyEl = document.getElementById('today-empty-state'); if(emptyEl) emptyEl.classList.add('hidden');"
+    @task-updated.window="showEditModal = false"
+    @category-created.window="showAddCategoryModal = false"
+    @category-updated.window="showEditCategoryModal = false"
+>
+    <!-- Mobile Sidebar Backdrop -->
+    <div 
+        x-show="sidebarOpen" 
+        x-transition:enter="transition-opacity ease-linear duration-200"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition-opacity ease-linear duration-200"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        @click="sidebarOpen = false"
+        class="fixed inset-0 bg-black/80 z-40 lg:hidden backdrop-blur-sm"
+        x-cloak
+    ></div>
+
+    <!-- LEFT SIDEBAR (Icon Rail khi đóng trên Desktop, Full Drawer khi mở) -->
+    <aside 
+        id="app-sidebar"
+        class="fixed inset-y-0 left-0 z-50 bg-white dark:bg-[#09090b] border-r border-slate-200/80 dark:border-zinc-800/80 flex flex-col transition-transform duration-200 ease-in-out lg:transition-all lg:static lg:inset-auto lg:relative flex-shrink-0"
+        :class="{
+            'translate-x-0': sidebarOpen,
+            '-translate-x-full lg:translate-x-0': !sidebarOpen,
+            'w-16': isCollapsed(),
+            'w-72 lg:w-auto': !isCollapsed()
+        }"
+        :style="!isMobile ? (!isCollapsed() && sidebarWidth ? 'width: ' + sidebarWidth + 'px' : (isCollapsed() ? 'width: 64px' : '')) : ''"
+    >
+        <!-- Resizable Drag Handle on Right Border of Sidebar (Chỉ hiện khi mở rộng trên Desktop) -->
+        <div 
+            x-show="!isCollapsed()"
+            id="sidebar-resizer" 
+            class="absolute top-0 -right-1 w-2.5 h-full cursor-col-resize hover:bg-emerald-500/50 active:bg-emerald-600 transition-colors z-30 hidden lg:block select-none"
+            title="Kéo sang trái/phải để thay đổi độ rộng Sidebar"
+        ></div>
+
+        <!-- Sidebar Brand Header -->
+        <div class="h-16 px-3.5 flex items-center border-b border-slate-100 dark:border-zinc-800/80 flex-shrink-0" :class="isCollapsed() ? 'justify-center px-2' : 'justify-between'">
+            <!-- Expanded Brand (Hiển thị đầy đủ trên Mobile và Desktop khi mở) -->
+            <a x-show="!isCollapsed()" href="/" class="flex items-center gap-2.5 group overflow-hidden">
+                <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shadow-emerald-600/20 flex-shrink-0">
+                    <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+                </div>
+                <div class="truncate">
+                    <span class="text-sm font-bold tracking-tight text-slate-900 dark:text-white leading-none block truncate">Daily Todo</span>
+                    <span class="text-[10px] font-medium text-slate-400 dark:text-zinc-500 uppercase tracking-wider">Workspace</span>
+                </div>
+            </a>
+
+            <!-- Collapsed Brand / Expand Button (Chỉ xuất hiện trên Desktop khi thu gọn) -->
+            <button 
+                x-show="isCollapsed()" 
+                @click="toggleSidebarCollapse()" 
+                type="button"
+                class="hidden lg:flex w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 items-center justify-center transition-colors"
+                title="Mở rộng Sidebar"
+            >
+                <i data-lucide="panel-left-open" class="w-5 h-5"></i>
+            </button>
+            
+            <!-- Desktop Collapse Button (Expanded mode) -->
+            <button 
+                x-show="!isCollapsed()"
+                @click="toggleSidebarCollapse()" 
+                type="button"
+                class="hidden lg:flex p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                title="Thu gọn Sidebar"
+            >
+                <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Mobile Close Button -->
+            <button @click="sidebarOpen = false" class="lg:hidden text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Sidebar Navigation -->
+        <div class="flex-1 overflow-y-auto py-4 space-y-5" :class="isCollapsed() ? 'px-2' : 'px-3.5'">
+            <!-- Quick Views -->
+            <div class="space-y-1">
+                <span x-show="!isCollapsed()" class="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1.5">Điều hướng</span>
+                
+                <a 
+                    href="/" 
+                    class="flex items-center rounded-lg text-xs font-semibold transition-colors {% if is_today and not selected_category_id and not is_overdue_filter %}bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60{% endif %}"
+                    :class="isCollapsed() ? 'justify-center p-2.5' : 'justify-between px-3 py-2'"
+                    :title="isCollapsed() ? 'Hôm nay' : ''"
+                >
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="calendar" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0"></i>
+                        <span x-show="!isCollapsed()">Hôm nay</span>
+                    </div>
+                </a>
+
+                {% if total_overdue_count > 0 %}
+                <a 
+                    href="/?filter=overdue" 
+                    class="flex items-center rounded-lg text-xs font-semibold transition-colors relative {% if is_overdue_filter %}bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-bold{% else %}text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30{% endif %}"
+                    :class="isCollapsed() ? 'justify-center p-2.5' : 'justify-between px-3 py-2'"
+                    :title="isCollapsed() ? 'Quá hạn ({{ total_overdue_count }})' : ''"
+                >
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500 flex-shrink-0"></i>
+                        <span x-show="!isCollapsed()">Quá hạn</span>
+                    </div>
+                    <span x-show="!isCollapsed()" class="text-[10px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 px-1.5 py-0.5 rounded-md border border-rose-200 dark:border-rose-800">
+                        {{ total_overdue_count }}
+                    </span>
+                    <span x-show="isCollapsed()" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Categories -->
+            <div class="space-y-1">
+                <div class="flex items-center mb-1.5" :class="isCollapsed() ? 'justify-center px-0' : 'justify-between px-2'">
+                    <span x-show="!isCollapsed()" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Danh mục</span>
+                    
+                    <div class="flex items-center gap-0.5">
+                        <!-- Quản lý danh mục button (mở bảng quản lý sửa/xóa) -->
+                        <button 
+                            x-show="!isCollapsed()"
+                            hx-get="/categories/manager"
+                            hx-target="#manage-categories-modal-container"
+                            hx-swap="innerHTML"
+                            @click="showManageCategoryModal = true"
+                            type="button" 
+                            class="text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            title="Quản lý danh mục (Sửa / Xóa)"
+                        >
+                            <i data-lucide="folder-cog" class="w-3.5 h-3.5"></i>
+                        </button>
+
+                        <!-- Thêm danh mục button -->
+                        <button 
+                            @click="showAddCategoryModal = true" 
+                            type="button" 
+                            class="text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            title="Thêm danh mục mới"
+                        >
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                {% include "partials/sidebar_categories.html" %}
+            </div>
+        </div>
+
+        <!-- Sidebar Bottom Fixed Area (Cố định, không bị cuộn) -->
+        <div class="border-t border-slate-100 dark:border-zinc-800/80 bg-slate-50/60 dark:bg-[#0c0c0e] flex-shrink-0" :class="isCollapsed() ? 'p-2 space-y-2' : 'p-3.5 space-y-3'">
+            <!-- Pinned Quick Date Jump (Expanded only) -->
+            <div x-show="!isCollapsed()" class="space-y-1.5">
+                <div class="flex items-center justify-between px-0.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
+                        <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+                        <span>Nhảy tới ngày</span>
+                    </span>
+                    {% if not is_today %}
+                    <a href="/" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-0.5">
+                        <i data-lucide="corner-down-left" class="w-2.5 h-2.5"></i>
+                        <span>Hôm nay</span>
+                    </a>
+                    {% endif %}
+                </div>
+                <form action="/" method="GET">
+                    <input 
+                        type="date" 
+                        name="target_date" 
+                        value="{{ active_date.isoformat() }}"
+                        onchange="this.form.submit()"
+                        class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#121215] text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 cursor-pointer shadow-sm"
+                    >
+                </form>
+            </div>
+
+            <!-- Add Task Button (Expanded & Collapsed) -->
+            <button 
+                x-show="!isCollapsed()"
+                @click="showAddModal = true"
+                type="button" 
+                class="w-full flex items-center justify-center gap-2 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm shadow-emerald-600/20 transition-all active:scale-95 focus:outline-none"
+            >
+                <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[3]"></i>
+                <span>Thêm công việc</span>
+            </button>
+
+            <button 
+                x-show="isCollapsed()"
+                @click="showAddModal = true"
+                type="button" 
+                class="w-full flex items-center justify-center p-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm transition-all active:scale-95 focus:outline-none"
+                title="Thêm công việc mới"
+            >
+                <i data-lucide="plus" class="w-4 h-4 stroke-[3]"></i>
+            </button>
+
+            <!-- Settings Button in Sidebar (Mở Settings Modal) -->
+            <button 
+                @click="showSettingsModal = true" 
+                type="button" 
+                class="w-full flex items-center rounded-lg text-xs font-semibold text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-zinc-900 transition-colors focus:outline-none"
+                :class="isCollapsed() ? 'justify-center p-2.5' : 'justify-between px-2.5 py-2'"
+                title="Cài đặt hệ thống"
+            >
+                <div class="flex items-center gap-2">
+                    <i data-lucide="settings" class="w-4 h-4 flex-shrink-0 text-slate-500 dark:text-zinc-400"></i>
+                    <span x-show="!isCollapsed()">Cài đặt</span>
+                </div>
+                <span x-show="!isCollapsed()" class="text-[10px] text-slate-400 dark:text-zinc-500">
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- RIGHT MAIN WORKSPACE -->
+    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        <!-- Top Workspace Header (Desktop & Mobile) -->
+        <header class="h-14 bg-white dark:bg-[#09090b] border-b border-slate-200/80 dark:border-zinc-800/80 flex items-center justify-between px-4 sm:px-6 z-30 flex-shrink-0">
+            <div class="flex items-center gap-3">
+                <!-- Mobile Open Sidebar -->
+                <button @click="sidebarOpen = true" class="p-1.5 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-zinc-800 rounded-lg focus:outline-none lg:hidden">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+
+                <div class="flex items-center gap-2 lg:hidden">
+                    <div class="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center font-bold text-xs">
+                        <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+                    </div>
+                    <span class="text-xs font-bold text-slate-900 dark:text-white">Daily Todo</span>
+                </div>
+            </div>
+
+            <!-- Workspace Action Buttons: Add Task, User Profile & Settings -->
+            <div class="flex items-center gap-2">
+                <button 
+                    @click="showAddModal = true" 
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm shadow-emerald-600/20 transition-all active:scale-95 focus:outline-none"
+                >
+                    <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[3]"></i>
+                    <span class="hidden sm:inline">Thêm công việc</span>
+                </button>
+
+                <button 
+                    @click="showSettingsModal = true" 
+                    type="button"
+                    class="p-2 text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-900 rounded-lg border border-slate-200 dark:border-zinc-800 transition-colors focus:outline-none"
+                    title="Cài đặt"
+                >
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+
+                {% if current_user %}
+                <!-- User Account Dropdown -->
+                <div class="relative ml-1" x-data="{ open: false }" @click.outside="open = false">
+                    <button 
+                        @click="open = !open" 
+                        type="button"
+                        class="flex items-center gap-2 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-zinc-900 transition-colors focus:outline-none"
+                        title="{{ current_user.email }}"
+                    >
+                        {% if current_user.avatar_url %}
+                        <img src="{{ current_user.avatar_url }}" alt="{{ current_user.email }}" class="w-7 h-7 rounded-lg object-cover border border-slate-200 dark:border-zinc-700">
+                        {% else %}
+                        <div class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shadow-sm">
+                            {{ (current_user.full_name or current_user.email)[:1].upper() }}
+                        </div>
+                        {% endif %}
+                        <span class="hidden md:block text-xs font-semibold text-slate-700 dark:text-zinc-200 max-w-[120px] truncate">
+                            {{ current_user.full_name or current_user.email.split('@')[0] }}
+                        </span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                    </button>
+
+                    <!-- Dropdown Menu -->
+                    <div 
+                        x-show="open" 
+                        x-cloak
+                        x-transition:enter="transition ease-out duration-100"
+                        x-transition:enter-start="transform opacity-0 scale-95"
+                        x-transition:enter-end="transform opacity-100 scale-100"
+                        x-transition:leave="transition ease-in duration-75"
+                        x-transition:leave-start="transform opacity-100 scale-100"
+                        x-transition:leave-end="transform opacity-0 scale-95"
+                        class="absolute right-0 mt-2 w-56 bg-white dark:bg-[#0c0c0e] rounded-xl shadow-lg border border-slate-200 dark:border-zinc-800 py-1 z-50 divide-y divide-slate-100 dark:divide-zinc-800"
+                    >
+                        <div class="px-3.5 py-2.5">
+                            <p class="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                {{ current_user.full_name or "Người dùng" }}
+                            </p>
+                            <p class="text-[11px] text-slate-500 dark:text-zinc-400 truncate mt-0.5">
+                                {{ current_user.email }}
+                            </p>
+                        </div>
+                        <div class="py-1">
+                            <a 
+                                href="/auth/logout" 
+                                class="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                            >
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                                <span>Đăng xuất</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <a 
+                    href="/auth/login" 
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-bold rounded-lg transition-colors"
+                >
+                    <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+                    <span>Đăng nhập</span>
+                </a>
+                {% endif %}
+            </div>
+        </header>
+
+        <!-- Main Scrollable Area (Thoáng đãng, có khoảng đệm đáy pb-28) -->
+        <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 pb-28 bg-slate-100/60 dark:bg-black">
+            <div class="max-w-6xl mx-auto space-y-6">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- ADD CATEGORY MODAL (Alpine.js + HTMX) -->
+    <div 
+        x-show="showAddCategoryModal" 
+        x-cloak
+        class="fixed inset-0 z-50 overflow-y-auto"
+        role="dialog" 
+        aria-modal="true"
+    >
+        <div 
+            x-show="showAddCategoryModal"
+            x-transition:enter="ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click="showAddCategoryModal = false"
+            class="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+        ></div>
+
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div 
+                x-show="showAddCategoryModal"
+                x-transition:enter="ease-out duration-200"
+                x-transition:enter-start="opacity-0 scale-95 translate-y-2 sm:translate-y-0"
+                x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                x-transition:leave="ease-in duration-150"
+                x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                x-transition:leave-end="opacity-0 scale-95 translate-y-2 sm:translate-y-0"
+                class="relative transform overflow-hidden bg-white dark:bg-[#0c0c0e] text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-md rounded-xl border border-slate-200 dark:border-zinc-800"
+                id="add-category-form-container"
+            >
+                {% include "partials/category_create_modal.html" %}
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT CATEGORY MODAL (Alpine.js + HTMX) -->
+    <div 
+        x-show="showEditCategoryModal" 
+        x-cloak
+        class="fixed inset-0 z-50 overflow-y-auto"
+        role="dialog" 
+        aria-modal="true"
+    >
+        <div 
+            x-show="showEditCategoryModal"
+            x-transition:enter="ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click="showEditCategoryModal = false"
+            class="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+        ></div>
+
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div 
+                x-show="showEditCategoryModal"
+                x-transition:enter="ease-out duration-200"
+                x-transition:enter-start="opacity-0 scale-95 translate-y-2 sm:translate-y-0"
+                x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                x-transition:leave="ease-in duration-150"
+                x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                x-transition:leave-end="opacity-0 scale-95 translate-y-2 sm:translate-y-0"
+                class="relative transform overflow-hidden bg-white dark:bg-[#0c0c0e] text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-md rounded-xl border border-slate-200 dark:border-zinc-800"
+                id="edit-category-modal-container"
+            >
+                <div class="p-8 text-center text-slate-400">
+                    <i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2"></i>
+                    <p class="text-xs">Đang tải biểu mẫu...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MANAGE CATEGORIES MODAL (Alpine.js + HTMX) -->
+    <div 
+        x-show="showManageCategoryModal" 
+        x-cloak
+        class="fixed inset-0 z-50 overflow-y-auto"
+        role="dialog" 
+        aria-modal="true"
+    >
+        <div 
+            x-show="showManageCategoryModal"
+            x-transition:enter="ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click="showManageCategoryModal = false"
+            class="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+        ></div>
+
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div 
+                x-show="showManageCategoryModal"
+                x-transition:enter="ease-out duration-200"
+                x-transition:enter-start="opacity-0 scale-95 translate-y-2 sm:translate-y-0"
+                x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                x-transition:leave="ease-in duration-150"
+                x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                x-transition:leave-end="opacity-0 scale-95 translate-y-2 sm:translate-y-0"
+                class="relative transform overflow-hidden bg-white dark:bg-[#0c0c0e] text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-lg rounded-2xl border border-slate-200 dark:border-zinc-800"
+                id="manage-categories-modal-container"
+            >
+                <div class="p-8 text-center text-slate-400">
+                    <i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2"></i>
+                    <p class="text-xs">Đang tải danh sách danh mục...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL (Alpine.js) -->
+    <div 
+        x-show="showSettingsModal" 
+        x-cloak
+        class="fixed inset-0 z-50 overflow-y-auto"
+        role="dialog" 
+        aria-modal="true"
+    >
+        <div 
+            x-show="showSettingsModal"
+            x-transition:enter="ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click="showSettingsModal = false"
+            class="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+        ></div>
+
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div 
+                x-show="showSettingsModal"
+                x-transition:enter="ease-out duration-200"
+                x-transition:enter-start="opacity-0 scale-95 translate-y-2 sm:translate-y-0"
+                x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                x-transition:leave="ease-in duration-150"
+                x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                x-transition:leave-end="opacity-0 scale-95 translate-y-2 sm:translate-y-0"
+                class="relative transform overflow-hidden bg-white dark:bg-[#0c0c0e] text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-md rounded-2xl border border-slate-200 dark:border-zinc-800"
+            >
+                {% include "partials/settings_modal.html" %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', path='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Daily Todo{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+
+    <!-- GRIDSTACK MODULAR DASHBOARD (TỰ DO KÉO THẢ & CO GIÃN KÍCH THƯỚC) -->
+    <div class="grid-stack" id="dashboard-grid">
+           <!-- MODULE 1: HEADER & GREETING WIDGET -->
+        <div class="grid-stack-item" gs-id="widget-header" gs-x="0" gs-y="0" gs-w="12" gs-h="2" gs-min-w="6" gs-min-h="2">
+            <div class="grid-stack-item-content bg-white dark:bg-[#0c0c0e] rounded-2xl border border-slate-200/80 dark:border-zinc-800/80 shadow-sm flex flex-col justify-between overflow-hidden">
+                <!-- Header Drag Handle -->
+                <div class="grid-stack-handle cursor-grab active:cursor-grabbing px-4 py-2 bg-slate-50/80 dark:bg-[#141417] border-b border-slate-100 dark:border-zinc-800/80 flex items-center justify-between flex-shrink-0">
+                    <div class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                        <i data-lucide="grip-horizontal" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span>Tổng quan ngày</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 dark:text-zinc-500 hidden sm:inline">⠿ Kéo để di chuyển</span>
+                </div>
+                <!-- Main Header Content -->
+                <div class="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 flex-1">
+                    <div>
+                        <div class="flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400 tracking-wide mb-1">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                            <span>{{ formatted_date }}</span>
+                            {% if is_overdue_filter %}
+                                <span class="bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-rose-200 dark:border-rose-900/60">Lọc: Quá hạn</span>
+                                <a href="/" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 underline hover:no-underline ml-1">Xem tất cả hôm nay</a>
+                            {% elif active_date < today %}
+                                <span class="bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 text-[10px] font-bold px-2 py-0.5 rounded-md border border-slate-200 dark:border-zinc-700">Quá khứ (Chỉ xem)</span>
+                                <a href="/" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 underline hover:no-underline ml-1">Về hôm nay</a>
+                            {% elif not is_today %}
+                                <span class="bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-bold px-1.5 py-0.5 rounded-md border border-amber-300 dark:border-amber-900/60">Tương lai</span>
+                                <a href="/" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 underline hover:no-underline ml-1">Về hôm nay</a>
+                            {% endif %}
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                            {% if is_overdue_filter %}Danh Sách Việc Quá Hạn{% elif is_today %}{{ greeting }}{% elif active_date < today %}Lịch sử công việc ngày {{ active_date.strftime('%d/%m/%Y') }}{% else %}Kế hoạch ngày {{ active_date.strftime('%d/%m/%Y') }}{% endif %}
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-1">
+                            {% if is_overdue_filter %}
+                                Có <span class="font-bold text-rose-600 dark:text-rose-400">{{ overdue_tasks|length }}</span> việc quá hạn cần giải quyết.
+                            {% elif total_tasks == 0 %}
+                                Chưa có công việc nào cho ngày này.
+                            {% elif completed_tasks == total_tasks %}
+                                Toàn bộ <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ total_tasks }}</span> việc trong ngày đã hoàn thành 100% 🎉
+                            {% else %}
+                                Còn <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ total_tasks - completed_tasks }}</span> / {{ total_tasks }} việc cần giải quyết.
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <!-- Add Task Quick Button -->
+                    {% if active_date >= today and not is_overdue_filter %}
+                    <div>
+                        <button 
+                            @click="showAddModal = true"
+                            class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-emerald-600/20 transition-all active:scale-95 focus:outline-none"
+                        >
+                            <i data-lucide="plus" class="w-4 h-4 stroke-[3]"></i>
+                            <span>Thêm công việc</span>
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 2: DAILY PROGRESS WIDGET -->
+        <div class="grid-stack-item" gs-id="widget-progress" gs-x="0" gs-y="2" gs-w="12" gs-h="2" gs-min-w="6" gs-min-h="2">
+            <div class="grid-stack-item-content bg-white dark:bg-[#0c0c0e] rounded-2xl border border-slate-200/80 dark:border-zinc-800/80 shadow-sm flex flex-col justify-between overflow-hidden">
+                <!-- Progress Drag Handle -->
+                <div class="grid-stack-handle cursor-grab active:cursor-grabbing px-4 py-2 bg-slate-50/80 dark:bg-[#141417] border-b border-slate-100 dark:border-zinc-800/80 flex items-center justify-between flex-shrink-0">
+                    <div class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                        <i data-lucide="grip-horizontal" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span>Tiến độ thực hiện</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 dark:text-zinc-500 hidden sm:inline">⠿ Kéo để di chuyển</span>
+                </div>
+                <div class="flex-1 flex flex-col justify-center">
+                    {% include "partials/progress.html" %}
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 3: CỘT ƯU TIÊN CAO & QUÁ HẠN -->
+        <div class="grid-stack-item" gs-id="widget-col-high" gs-x="0" gs-y="4" gs-w="4" gs-h="6" gs-min-w="3" gs-min-h="3">
+            <div class="grid-stack-item-content bg-white dark:bg-[#0c0c0e] border border-slate-200/80 dark:border-zinc-800/80 rounded-2xl shadow-sm overflow-hidden flex flex-col h-full">
+                <!-- Column Header / Drag Handle (Cố định ở đầu thẻ) -->
+                <div class="grid-stack-handle cursor-grab active:cursor-grabbing flex items-center justify-between p-4 bg-slate-50/70 dark:bg-[#141417] border-b border-slate-100 dark:border-zinc-800/80 flex-shrink-0">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="grip-vertical" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-200">Ưu tiên Cao</h4>
+                    </div>
+                    <span class="text-xs font-bold px-2.5 py-0.5 bg-slate-100 dark:bg-[#18181b] text-slate-700 dark:text-zinc-300 rounded-lg border border-slate-200 dark:border-zinc-800">
+                        {{ (overdue_tasks|length if is_today else 0) + high_tasks|length }}
+                    </span>
+                </div>
+
+                <!-- Inner Scrollable Task Container (Tự cuộn khi danh sách dài hoặc card ngắn) -->
+                <div class="p-4 flex-1 overflow-y-auto min-h-0 space-y-4">
+                    <!-- Overdue Tasks (if viewing today) -->
+                    {% if is_today and overdue_tasks|length > 0 %}
+                    <div class="space-y-2.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5 px-0.5">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-500"></i>
+                            <span>Việc quá hạn ({{ overdue_tasks|length }})</span>
+                        </div>
+                        <div id="overdue-task-list" class="space-y-3">
+                            {% for inst in overdue_tasks %}
+                                {% include "partials/overdue_task_item.html" %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Today's High Priority Tasks -->
+                    <div id="high-task-list" class="space-y-3">
+                        {% for inst in high_tasks %}
+                            {% include "partials/task_item.html" %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- Empty Column State -->
+                    {% if (not is_today or overdue_tasks|length == 0) and high_tasks|length == 0 %}
+                    <div class="p-8 text-center text-xs text-slate-400 dark:text-zinc-500 bg-slate-50/50 dark:bg-[#09090b]/60 rounded-xl border border-dashed border-slate-200 dark:border-zinc-800/80 flex items-center justify-center">
+                        Không có việc ưu tiên cao
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 4: CỘT ƯU TIÊN TRUNG BÌNH -->
+        <div class="grid-stack-item" gs-id="widget-col-medium" gs-x="4" gs-y="4" gs-w="4" gs-h="6" gs-min-w="3" gs-min-h="3">
+            <div class="grid-stack-item-content bg-white dark:bg-[#0c0c0e] border border-slate-200/80 dark:border-zinc-800/80 rounded-2xl shadow-sm overflow-hidden flex flex-col h-full">
+                <!-- Column Header / Drag Handle (Cố định ở đầu thẻ) -->
+                <div class="grid-stack-handle cursor-grab active:cursor-grabbing flex items-center justify-between p-4 bg-slate-50/70 dark:bg-[#141417] border-b border-slate-100 dark:border-zinc-800/80 flex-shrink-0">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="grip-vertical" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-200">Ưu tiên Trung bình</h4>
+                    </div>
+                    <span class="text-xs font-bold px-2.5 py-0.5 bg-slate-100 dark:bg-[#18181b] text-slate-700 dark:text-zinc-300 rounded-lg border border-slate-200 dark:border-zinc-800">
+                        {{ medium_tasks|length }}
+                    </span>
+                </div>
+
+                <!-- Inner Scrollable Task Container -->
+                <div class="p-4 flex-1 overflow-y-auto min-h-0 space-y-4">
+                    <!-- Medium Tasks List -->
+                    <div id="medium-task-list" class="space-y-3">
+                        {% for inst in medium_tasks %}
+                            {% include "partials/task_item.html" %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- Empty Column State -->
+                    {% if medium_tasks|length == 0 %}
+                    <div class="p-8 text-center text-xs text-slate-400 dark:text-zinc-500 bg-slate-50/50 dark:bg-[#09090b]/60 rounded-xl border border-dashed border-slate-200 dark:border-zinc-800/80 flex items-center justify-center">
+                        Không có việc ưu tiên trung bình
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 5: CỘT ƯU TIÊN THẤP -->
+        <div class="grid-stack-item" gs-id="widget-col-low" gs-x="8" gs-y="4" gs-w="4" gs-h="6" gs-min-w="3" gs-min-h="3">
+            <div class="grid-stack-item-content bg-white dark:bg-[#0c0c0e] border border-slate-200/80 dark:border-zinc-800/80 rounded-2xl shadow-sm overflow-hidden flex flex-col h-full">
+                <!-- Column Header / Drag Handle (Cố định ở đầu thẻ) -->
+                <div class="grid-stack-handle cursor-grab active:cursor-grabbing flex items-center justify-between p-4 bg-slate-50/70 dark:bg-[#141417] border-b border-slate-100 dark:border-zinc-800/80 flex-shrink-0">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="grip-vertical" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-200">Ưu tiên Thấp</h4>
+                    </div>
+                    <span class="text-xs font-bold px-2.5 py-0.5 bg-slate-100 dark:bg-[#18181b] text-slate-700 dark:text-zinc-300 rounded-lg border border-slate-200 dark:border-zinc-800">
+                        {{ low_tasks|length }}
+                    </span>
+                </div>
+
+                <!-- Inner Scrollable Task Container -->
+                <div class="p-4 flex-1 overflow-y-auto min-h-0 space-y-4">
+                    <!-- Low Tasks List -->
+                    <div id="low-task-list" class="space-y-3">
+                        {% for inst in low_tasks %}
+                            {% include "partials/task_item.html" %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- Empty Column State -->
+                    {% if low_tasks|length == 0 %}
+                    <div class="p-8 text-center text-xs text-slate-400 dark:text-zinc-500 bg-slate-50/50 dark:bg-[#09090b]/60 rounded-xl border border-dashed border-slate-200 dark:border-zinc-800/80 flex items-center justify-center">
+                        Không có việc ưu tiên thấp
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Global Empty state (Khi tất cả các cột đều trống) -->
+    <div 
+        id="today-empty-state" 
+        class="mt-6 bg-white dark:bg-[#0c0c0e] border border-dashed border-slate-300 dark:border-zinc-800 rounded-2xl p-8 sm:p-12 text-center space-y-3 transition-colors {% if total_tasks > 0 or overdue_tasks|length > 0 or (high_tasks|length + medium_tasks|length + low_tasks|length) > 0 %}hidden{% endif %}"
+    >
+        <div class="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center mx-auto shadow-sm">
+            <i data-lucide="check" class="w-5 h-5 stroke-[3]"></i>
+        </div>
+        <div class="space-y-1">
+            <h4 class="text-sm font-bold text-slate-800 dark:text-zinc-200">Không có công việc nào</h4>
+            <p class="text-xs text-slate-400 dark:text-zinc-500 max-w-sm mx-auto">
+                Tất cả công việc đã hoàn thành hoặc chưa được lên lịch cho ngày này.
+            </p>
+        </div>
+        <button 
+            type="button"
+            @click="showAddModal = true"
+            class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-800 px-3.5 py-1.5 rounded-lg transition-colors"
+        >
+            <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[3]"></i>
+            <span>Tạo công việc mới</span>
+        </button>
+    </div>
+
+    <!-- ADD TASK MODAL (Bo góc nhẹ) -->
+    <div 
+        x-show="showAddModal" 
+        x-cloak
+        class="fixed inset-0 z-50 overflow-y-auto"
+        role="dialog" 
+        aria-modal="true"
+    >
+        <!-- Backdrop -->
+        <div 
+            x-show="showAddModal"
+            x-transition:enter="ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click="showAddModal = false"
+            class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"
+        ></div>
+
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div 
+                x-show="showAddModal"
+                x-transition:enter="ease-out duration-200"
+                x-transition:enter-start="opacity-0 scale-95 translate-y-2 sm:translate-y-0"
+                x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                x-transition:leave="ease-in duration-150"
+                x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                x-transition:leave-end="opacity-0 scale-95 translate-y-2 sm:translate-y-0"
+                class="relative transform overflow-hidden bg-white dark:bg-[#0f172a] text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-lg rounded-xl border border-slate-200 dark:border-slate-700"
+                id="add-task-form-container"
+            >
+                {% include "partials/task_create_form.html" %}
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT TASK MODAL (Bo góc nhẹ) -->
+    <div 
+        x-show="showEditModal" 
+        x-cloak
+        class="fixed inset-0 z-50 overflow-y-auto"
+        role="dialog" 
+        aria-modal="true"
+    >
+        <!-- Backdrop -->
+        <div 
+            x-show="showEditModal"
+            x-transition:enter="ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click="showEditModal = false"
+            class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"
+        ></div>
+
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div 
+                x-show="showEditModal"
+                x-transition:enter="ease-out duration-200"
+                x-transition:enter-start="opacity-0 scale-95 translate-y-2 sm:translate-y-0"
+                x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                x-transition:leave="ease-in duration-150"
+                x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                x-transition:leave-end="opacity-0 scale-95 translate-y-2 sm:translate-y-0"
+                class="relative transform overflow-hidden bg-white dark:bg-[#0f172a] text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-lg rounded-xl border border-slate-200 dark:border-slate-700"
+                id="edit-modal-body"
+            >
+                <div class="p-6 text-center text-slate-400 dark:text-slate-500 text-xs">
+                    Đang nạp dữ liệu công việc...
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

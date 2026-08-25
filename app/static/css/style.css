@@ -1,0 +1,268 @@
+/* Alpine.js cloak */
+[x-cloak] {
+    display: none !important;
+}
+
+/* Base transitions */
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* HTMX element transition animation */
+.htmx-fade-in {
+    animation: htmxAppear 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes htmxAppear {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Smooth check button animation */
+.task-check-btn {
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.task-check-btn:active {
+    transform: scale(0.85);
+}
+
+.task-check-btn:hover {
+    transform: scale(1.08);
+}
+
+/* Progress bar animated width */
+.progress-bar-fill {
+    transition: width 0.65s cubic-bezier(0.34, 1.25, 0.64, 1);
+}
+
+/* Subtle Overdue pulse */
+.overdue-indicator-dot {
+    position: relative;
+}
+
+.overdue-indicator-dot::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 9999px;
+    background-color: rgba(244, 63, 94, 0.2);
+    animation: subtleGlow 3s ease-in-out infinite;
+}
+
+@keyframes subtleGlow {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 0.4;
+    }
+    50% {
+        transform: scale(1.35);
+        opacity: 0.9;
+    }
+}
+
+/* Custom minimal scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.35);
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.55);
+}
+
+/* Pure Pitch Black Dark Mode Styling (OLED Black) */
+html.dark {
+    color-scheme: dark;
+    background-color: #000000 !important;
+}
+
+html.dark body {
+    background-color: #000000 !important;
+    color: #f4f4f5 !important;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.28);
+}
+
+/* ==========================================================================
+   GRIDSTACK MODULAR DASHBOARD STYLES
+   ========================================================================== */
+#dashboard-grid.grid-stack,
+.grid-stack {
+    position: relative !important;
+}
+
+/* Đảm bảo mỗi khối luôn có padding 10px ở mọi độ phân giải -> tạo khoảng cách 20px tuyệt đối giữa mọi thẻ */
+#dashboard-grid > .grid-stack-item,
+.grid-stack > .grid-stack-item {
+    box-sizing: border-box !important;
+    padding: 10px !important;
+}
+
+#dashboard-grid > .grid-stack-item > .grid-stack-item-content,
+.grid-stack > .grid-stack-item > .grid-stack-item-content {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+/* Dragging visual feedback */
+.grid-stack-item.grid-stack-item-dragging,
+.grid-stack-item.ui-draggable-dragging {
+    transition: none !important;
+    z-index: 1000 !important;
+}
+
+.grid-stack-item.grid-stack-item-dragging > .grid-stack-item-content,
+.grid-stack-item.ui-draggable-dragging > .grid-stack-item-content {
+    transition: none !important;
+    box-shadow: 0 20px 30px -10px rgba(0, 0, 0, 0.25), 0 0 0 2px #10b981 !important;
+    opacity: 0.92 !important;
+}
+
+/* Placeholder ghost indicator */
+.grid-stack > .grid-stack-placeholder {
+    padding: 10px !important;
+    box-sizing: border-box !important;
+}
+
+.grid-stack > .grid-stack-placeholder > .placeholder-content {
+    background-color: rgba(16, 185, 129, 0.08) !important;
+    border: 2px dashed rgba(16, 185, 129, 0.4) !important;
+    border-radius: 1rem !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+}
+
+.dark .grid-stack > .grid-stack-placeholder > .placeholder-content {
+    background-color: rgba(16, 185, 129, 0.05) !important;
+    border: 2px dashed rgba(16, 185, 129, 0.3) !important;
+}
+
+/* Grip handle cursor */
+.grid-stack-handle {
+    user-select: none;
+    touch-action: none;
+}
+
+/* Resizing handles */
+.grid-stack-item > .ui-resizable-handle {
+    z-index: 10 !important;
+}
+
+.grid-stack-item > .ui-resizable-se {
+    right: 18px !important;
+    bottom: 18px !important;
+    width: 14px !important;
+    height: 14px !important;
+    opacity: 0.4;
+    transition: opacity 0.2s;
+    background-image: radial-gradient(circle, #94a3b8 1.5px, transparent 1.5px) !important;
+    background-size: 4px 4px !important;
+    background-position: bottom right !important;
+}
+
+.grid-stack-item:hover > .ui-resizable-se {
+    opacity: 0.9;
+}
+
+/* ==========================================================================
+   MODAL & DIALOG LAYER SYSTEM
+   ========================================================================== */
+/* Modal Dialog Layer (Luôn nằm trên cùng, không bị bất kỳ thành phần nào đè) */
+[role="dialog"] {
+    z-index: 9999 !important;
+}
+
+
+/* ==========================================================================
+   MOBILE & TABLET RESPONSIVE ENGINE (Màn hình < 1024px)
+   ========================================================================== */
+@media (max-width: 1023px) {
+    #app-sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: 18rem !important; /* 288px drawer */
+        max-width: 85vw !important;
+        z-index: 50 !important;
+    }
+
+    .grid-stack {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 1.25rem !important; /* 20px gap cố định giữa các khối */
+        margin: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: auto !important;
+    }
+
+    .grid-stack > .grid-stack-item {
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: auto !important;
+        transform: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        inset: auto !important;
+        display: block !important;
+    }
+
+    .grid-stack > .grid-stack-item > .grid-stack-item-content {
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 240px !important;
+        max-height: 560px !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+        border-radius: 1rem !important;
+    }
+
+    .grid-stack > .grid-stack-item[gs-id="widget-header"] > .grid-stack-item-content,
+    .grid-stack > .grid-stack-item[gs-id="widget-progress"] > .grid-stack-item-content {
+        min-height: auto !important;
+    }
+
+    /* Hide resize handles on mobile/tablet */
+    .grid-stack-item > .ui-resizable-se {
+        display: none !important;
+    }
+}
+

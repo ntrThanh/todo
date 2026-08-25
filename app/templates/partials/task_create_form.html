@@ -1,0 +1,164 @@
+<form 
+    id="add-task-form"
+    hx-post="/tasks" 
+    hx-target="#add-task-form-container" 
+    hx-swap="innerHTML"
+    class="p-5 sm:p-6 space-y-4"
+    x-data="{ taskType: '{{ task_type or 'one_time' }}' }"
+>
+    <!-- Error Alert if validation failed (Bo góc nhẹ) -->
+    {% if error %}
+    <div id="add-task-error" class="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-semibold rounded-lg flex items-center gap-2 htmx-fade-in">
+        <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500 flex-shrink-0"></i>
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <!-- Header -->
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-sm shadow-emerald-600/20">
+                <i data-lucide="plus" class="w-4 h-4 stroke-[3]"></i>
+            </div>
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Thêm công việc mới</h3>
+                <span class="text-[10px] text-slate-400 dark:text-zinc-500">Tạo công việc cho kế hoạch hàng ngày</span>
+            </div>
+        </div>
+        <button type="button" @click="showAddModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors">
+            <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+    </div>
+
+    <!-- Title -->
+    <div>
+        <label class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">Tiêu đề công việc <span class="text-rose-500">*</span></label>
+        <input 
+            type="text" 
+            name="title" 
+            value="{{ form_data.title if form_data else '' }}"
+            required 
+            placeholder="Ví dụ: Nộp báo cáo, Chạy bộ 30 phút..."
+            class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-[#121215] text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-zinc-800 rounded-lg focus:bg-white dark:focus:bg-[#18181b] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors placeholder:text-slate-400 dark:placeholder:text-zinc-500"
+            autofocus
+        >
+    </div>
+
+    <!-- Description (Ghi chú / Mô tả) -->
+    <div>
+        <label class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">Ghi chú / Mô tả chi tiết</label>
+        <textarea 
+            name="description" 
+            rows="2" 
+            placeholder="Mô tả các bước thực hiện, ghi chú công việc..."
+            class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-[#121215] text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-zinc-800 rounded-lg focus:bg-white dark:focus:bg-[#18181b] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors placeholder:text-slate-400 dark:placeholder:text-zinc-500"
+        >{{ form_data.description if form_data else '' }}</textarea>
+    </div>
+
+    <!-- Priority & Category -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">Độ ưu tiên</label>
+            <select name="priority" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-[#121215] text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-zinc-800 rounded-lg focus:bg-white dark:focus:bg-[#18181b] focus:outline-none focus:border-emerald-500">
+                <option value="medium" {% if not form_data or form_data.priority == 'medium' %}selected{% endif %}>Trung bình (Medium)</option>
+                <option value="high" {% if form_data and form_data.priority == 'high' %}selected{% endif %}>Cao (High)</option>
+                <option value="low" {% if form_data and form_data.priority == 'low' %}selected{% endif %}>Thấp (Low)</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">Danh mục</label>
+            <select name="category_id" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-[#121215] text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-zinc-800 rounded-lg focus:bg-white dark:focus:bg-[#18181b] focus:outline-none focus:border-emerald-500">
+                <option value="">-- Không chọn --</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if form_data and form_data.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <!-- Task Type Toggle (Bo góc nhẹ) -->
+    <div class="pt-2 border-t border-slate-100 dark:border-zinc-800">
+        <label class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">Loại công việc</label>
+        <input type="hidden" name="task_type" :value="taskType">
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-[#09090b] p-1 rounded-lg border border-slate-200/60 dark:border-zinc-800">
+            <button 
+                type="button" 
+                @click="taskType = 'one_time'"
+                :class="taskType === 'one_time' ? 'bg-white dark:bg-[#18181b] text-emerald-600 dark:text-emerald-400 font-bold shadow-sm' : 'text-slate-600 dark:text-zinc-400 font-medium'"
+                class="py-1.5 text-xs rounded-md transition-all"
+            >
+                Làm một lần
+            </button>
+            <button 
+                type="button" 
+                @click="taskType = 'recurring'"
+                :class="taskType === 'recurring' ? 'bg-white dark:bg-[#18181b] text-emerald-600 dark:text-emerald-400 font-bold shadow-sm' : 'text-slate-600 dark:text-zinc-400 font-medium'"
+                class="py-1.5 text-xs rounded-md transition-all"
+            >
+                Lặp lại
+            </button>
+        </div>
+    </div>
+
+    <!-- Conditional: One-time Scheduled Date -->
+    <div x-show="taskType === 'one_time'">
+        <label class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">Ngày thực hiện</label>
+        <input 
+            type="date" 
+            name="scheduled_date" 
+            min="{{ today.isoformat() }}"
+            value="{{ form_data.scheduled_date if (form_data and form_data.scheduled_date) else today.isoformat() }}"
+            class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-[#121215] text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-zinc-800 rounded-lg focus:bg-white dark:focus:bg-[#18181b] focus:outline-none focus:border-emerald-500"
+        >
+    </div>
+
+    <!-- Conditional: Recurring Repeat Type -->
+    <div x-show="taskType === 'recurring'">
+        <label class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">Chu kỳ lặp lại</label>
+        <select name="repeat_type" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-[#121215] text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-zinc-800 rounded-lg focus:bg-white dark:focus:bg-[#18181b] focus:outline-none focus:border-emerald-500">
+            <option value="daily" {% if not form_data or form_data.repeat_type == 'daily' %}selected{% endif %}>Hàng ngày (Daily)</option>
+            <option value="weekly" {% if form_data and form_data.repeat_type == 'weekly' %}selected{% endif %}>Hàng tuần (Weekly)</option>
+        </select>
+    </div>
+
+    <!-- Submit & Cancel (Bo góc nhẹ) -->
+    <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100 dark:border-zinc-800">
+        <button 
+            type="button" 
+            @click="showAddModal = false"
+            class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-800 rounded-lg transition-colors"
+        >
+            Hủy
+        </button>
+        <button 
+            type="submit" 
+            class="px-5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-lg shadow-sm shadow-emerald-600/20 transition-all flex items-center gap-1.5"
+        >
+            <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            <span>Tạo công việc</span>
+        </button>
+    </div>
+</form>
+
+{% if success_instance %}
+    <!-- Out-of-band swap to insert new task item into the corresponding priority column -->
+    {% if success_instance.task.priority.value == 'high' %}
+        <div id="high-task-list" hx-swap-oob="afterbegin">
+            {% set inst = success_instance %}
+            {% include "partials/task_item.html" %}
+        </div>
+    {% elif success_instance.task.priority.value == 'medium' %}
+        <div id="medium-task-list" hx-swap-oob="afterbegin">
+            {% set inst = success_instance %}
+            {% include "partials/task_item.html" %}
+        </div>
+    {% else %}
+        <div id="low-task-list" hx-swap-oob="afterbegin">
+            {% set inst = success_instance %}
+            {% include "partials/task_item.html" %}
+        </div>
+    {% endif %}
+
+    <!-- Out-of-band swap to update progress -->
+    {% include "partials/progress.html" with context %}
+{% endif %}

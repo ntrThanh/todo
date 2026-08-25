@@ -1,0 +1,129 @@
+<div class="p-6 space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-4">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 flex items-center justify-center">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+            </div>
+            <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white leading-none">Cài đặt hệ thống</h3>
+                <p class="text-xs text-slate-400 dark:text-zinc-500 mt-1">Tùy chỉnh giao diện và bố cục ứng dụng</p>
+            </div>
+        </div>
+        <button 
+            type="button" 
+            @click="showSettingsModal = false"
+            class="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
+        >
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+    </div>
+
+    <!-- Setting Sections -->
+    <div class="space-y-5">
+        <!-- 1. Theme Setting -->
+        <div class="space-y-2.5">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
+                <i data-lucide="palette" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+                <span>Giao diện & Màu sắc</span>
+            </label>
+            <div class="grid grid-cols-2 gap-3">
+                <!-- Light Mode Option -->
+                <button 
+                    type="button"
+                    @click="if(isDark) toggleTheme()"
+                    class="flex items-center justify-between p-3 rounded-xl border transition-all text-left"
+                    :class="!isDark ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300 font-bold shadow-sm' : 'border-slate-200 dark:border-zinc-800 hover:bg-slate-50 dark:hover:bg-[#141417] text-slate-700 dark:text-zinc-300'"
+                >
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="sun" class="w-4 h-4 text-amber-500"></i>
+                        <span class="text-xs">Chế độ Sáng</span>
+                    </div>
+                    <span x-show="!isDark" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </button>
+
+                <!-- Dark Mode Option (Pitch Black OLED) -->
+                <button 
+                    type="button"
+                    @click="if(!isDark) toggleTheme()"
+                    class="flex items-center justify-between p-3 rounded-xl border transition-all text-left"
+                    :class="isDark ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 font-bold shadow-sm' : 'border-slate-200 dark:border-zinc-800 hover:bg-slate-50 dark:hover:bg-[#141417] text-slate-700 dark:text-zinc-300'"
+                >
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="moon" class="w-4 h-4 text-slate-600 dark:text-zinc-300"></i>
+                        <span class="text-xs">Chế độ Tối (OLED)</span>
+                    </div>
+                    <span x-show="isDark" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. Dashboard Layout Setting -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-100 dark:border-zinc-800">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+                <span>Bố cục Module Dashboard</span>
+            </label>
+            <div class="p-3.5 bg-slate-50/80 dark:bg-[#09090b] rounded-xl border border-slate-200/80 dark:border-zinc-800 space-y-3">
+                <p class="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
+                    Bạn có thể tự do kéo thả thanh nắm <span class="font-bold">⠿</span> của các thẻ module và co giãn kích thước theo ý muốn. Bố cục sẽ tự động được lưu lại.
+                </p>
+                <button 
+                    type="button" 
+                    onclick="window.resetDashboardLayout()"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-zinc-200 bg-white dark:bg-[#141417] hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg shadow-sm transition-all active:scale-95"
+                >
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Khôi phục bố cục mặc định ban đầu</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. Category Quick Action -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-100 dark:border-zinc-800">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
+                <i data-lucide="folder-cog" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+                <span>Quản lý danh mục công việc</span>
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button 
+                    type="button"
+                    hx-get="/categories/manager"
+                    hx-target="#manage-categories-modal-container"
+                    hx-swap="innerHTML"
+                    @click="showSettingsModal = false; showManageCategoryModal = true"
+                    class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-zinc-800 hover:bg-slate-50 dark:hover:bg-[#141417] text-xs font-semibold text-slate-700 dark:text-zinc-300 transition-colors text-left"
+                >
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="folder-kanban" class="w-4 h-4 text-emerald-600"></i>
+                        <span>Danh sách danh mục</span>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                </button>
+
+                <button 
+                    type="button"
+                    @click="showSettingsModal = false; showAddCategoryModal = true;"
+                    class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-zinc-800 hover:bg-slate-50 dark:hover:bg-[#141417] text-xs font-semibold text-slate-700 dark:text-zinc-300 transition-colors text-left"
+                >
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i>
+                        <span>Tạo danh mục mới</span>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="pt-2 border-t border-slate-100 dark:border-zinc-800 flex justify-end">
+        <button 
+            type="button" 
+            @click="showSettingsModal = false"
+            class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 rounded-lg transition-colors"
+        >
+            Đóng
+        </button>
+    </div>
+</div>

@@ -1,0 +1,130 @@
+<div id="today-task-list-container" class="space-y-6">
+    
+    <!-- 3 PRIORITY COLUMNS GRID (Thông thoáng, khoảng cách rộng rãi) -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+        
+        <!-- CỘT 1: ƯU TIÊN CAO (HIGH PRIORITY & OVERDUE) -->
+        <div class="bg-white/90 dark:bg-[#0f172a] border border-rose-200/80 dark:border-rose-900/40 rounded-2xl p-5 space-y-4 shadow-sm transition-colors">
+            <!-- Column Header -->
+            <div class="flex items-center justify-between pb-3 border-b border-rose-100 dark:border-rose-900/40">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-3 h-3 rounded-full bg-rose-500 shadow-sm shadow-rose-500/50"></span>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">Ưu tiên Cao</h4>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-0.5 bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 rounded-lg border border-rose-200 dark:border-rose-800">
+                    {{ (overdue_tasks|length if is_today else 0) + high_tasks|length }}
+                </span>
+            </div>
+
+            <!-- Overdue Tasks (if viewing today) -->
+            {% if is_today and overdue_tasks|length > 0 %}
+            <div class="space-y-2.5 pt-1">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-1.5 px-0.5">
+                    <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-rose-500"></i>
+                    <span>Việc quá hạn ({{ overdue_tasks|length }})</span>
+                </div>
+                <div id="overdue-task-list" class="space-y-3">
+                    {% for inst in overdue_tasks %}
+                        {% include "partials/overdue_task_item.html" %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Today's High Priority Tasks -->
+            <div id="high-task-list" class="space-y-3">
+                {% for inst in high_tasks %}
+                    {% include "partials/task_item.html" %}
+                {% endfor %}
+            </div>
+
+            <!-- Empty Column State -->
+            {% if (not is_today or overdue_tasks|length == 0) and high_tasks|length == 0 %}
+            <div class="p-8 text-center text-xs text-slate-400 dark:text-slate-500 bg-slate-50/50 dark:bg-slate-900/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                Không có việc ưu tiên cao
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- CỘT 2: ƯU TIÊN TRUNG BÌNH (MEDIUM PRIORITY) -->
+        <div class="bg-white/90 dark:bg-[#0f172a] border border-amber-200/80 dark:border-amber-900/40 rounded-2xl p-5 space-y-4 shadow-sm transition-colors">
+            <!-- Column Header -->
+            <div class="flex items-center justify-between pb-3 border-b border-amber-100 dark:border-amber-900/40">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-3 h-3 rounded-full bg-amber-500 shadow-sm shadow-amber-500/50"></span>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Ưu tiên Trung bình</h4>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-0.5 bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 rounded-lg border border-amber-200 dark:border-amber-800">
+                    {{ medium_tasks|length }}
+                </span>
+            </div>
+
+            <!-- Medium Tasks List -->
+            <div id="medium-task-list" class="space-y-3">
+                {% for inst in medium_tasks %}
+                    {% include "partials/task_item.html" %}
+                {% endfor %}
+            </div>
+
+            <!-- Empty Column State -->
+            {% if medium_tasks|length == 0 %}
+            <div class="p-8 text-center text-xs text-slate-400 dark:text-slate-500 bg-slate-50/50 dark:bg-slate-900/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                Không có việc ưu tiên trung bình
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- CỘT 3: ƯU TIÊN THẤP (LOW PRIORITY) -->
+        <div class="bg-white/90 dark:bg-[#0f172a] border border-blue-200/80 dark:border-blue-900/40 rounded-2xl p-5 space-y-4 shadow-sm transition-colors">
+            <!-- Column Header -->
+            <div class="flex items-center justify-between pb-3 border-b border-blue-100 dark:border-blue-900/40">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-3 h-3 rounded-full bg-blue-500 shadow-sm shadow-blue-500/50"></span>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">Ưu tiên Thấp</h4>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-0.5 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-lg border border-blue-200 dark:border-blue-800">
+                    {{ low_tasks|length }}
+                </span>
+            </div>
+
+            <!-- Low Tasks List -->
+            <div id="low-task-list" class="space-y-3">
+                {% for inst in low_tasks %}
+                    {% include "partials/task_item.html" %}
+                {% endfor %}
+            </div>
+
+            <!-- Empty Column State -->
+            {% if low_tasks|length == 0 %}
+            <div class="p-8 text-center text-xs text-slate-400 dark:text-slate-500 bg-slate-50/50 dark:bg-slate-900/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                Không có việc ưu tiên thấp
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Global Empty state (Khi cả 3 cột đều trống) -->
+    <div 
+        id="today-empty-state" 
+        class="bg-white dark:bg-[#0f172a] border border-dashed border-slate-300 dark:border-slate-800 rounded-2xl p-8 sm:p-12 text-center space-y-3 transition-colors {% if today_tasks|length > 0 or overdue_tasks|length > 0 %}hidden{% endif %}"
+    >
+        <div class="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center mx-auto shadow-sm">
+            <i data-lucide="check" class="w-5 h-5 stroke-[3]"></i>
+        </div>
+        <div class="space-y-1">
+            <h4 class="text-sm font-bold text-slate-800 dark:text-slate-200">Không có công việc nào</h4>
+            <p class="text-xs text-slate-400 dark:text-slate-500 max-w-sm mx-auto">
+                Tất cả công việc đã hoàn thành hoặc chưa được lên lịch cho ngày này.
+            </p>
+        </div>
+        <button 
+            type="button"
+            @click="showAddModal = true"
+            class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-800 px-3.5 py-1.5 rounded-lg transition-colors"
+        >
+            <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[3]"></i>
+            <span>Tạo công việc mới</span>
+        </button>
+    </div>
+</div>

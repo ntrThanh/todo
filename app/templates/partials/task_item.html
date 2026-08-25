@@ -1,0 +1,122 @@
+<div 
+    id="task-{{ inst.task_id }}" 
+    class="bg-white dark:bg-[#121215] hover:bg-slate-50/90 dark:hover:bg-[#18181c] border {% if inst.status.value == 'completed' %}border-slate-200/60 dark:border-zinc-800/40 opacity-60 bg-slate-50/40 dark:bg-[#09090b]/80{% else %}border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700{% endif %} p-4 rounded-xl transition-all shadow-sm hover:shadow-md group htmx-fade-in flex flex-col justify-between space-y-2.5"
+>
+    <!-- Top Row: Checkbox, Title & Action Buttons -->
+    <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3 flex-1 min-w-0">
+            <!-- Square Checkbox (Bo góc nhẹ) -->
+            {% if inst.status.value == 'completed' %}
+                <button 
+                    type="button" 
+                    hx-post="/tasks/{{ inst.task_id }}/uncomplete" 
+                    hx-target="#task-{{ inst.task_id }}" 
+                    hx-swap="outerHTML"
+                    title="Bỏ hoàn thành" 
+                    class="mt-0.5 flex-shrink-0 w-5 h-5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center transition-all focus:outline-none shadow-sm shadow-emerald-600/30"
+                >
+                    <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+                </button>
+            {% else %}
+                <button 
+                    type="button" 
+                    hx-post="/tasks/{{ inst.task_id }}/complete" 
+                    hx-target="#task-{{ inst.task_id }}" 
+                    hx-swap="outerHTML"
+                    title="Đánh dấu hoàn thành" 
+                    class="mt-0.5 flex-shrink-0 w-5 h-5 rounded-md border-2 border-slate-300 dark:border-zinc-700 hover:border-emerald-600 dark:hover:border-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 flex items-center justify-center text-transparent hover:text-emerald-600 focus:outline-none transition-all"
+                >
+                    <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+                </button>
+            {% endif %}
+
+            <!-- Title -->
+            <span class="text-sm font-semibold text-slate-900 dark:text-zinc-100 {% if inst.status.value == 'completed' %}line-through text-slate-400 dark:text-zinc-600{% endif %} break-words leading-snug">
+                {{ inst.task.title }}
+            </span>
+        </div>
+
+        <!-- Action Buttons (Top-Right) -->
+        <div class="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity flex-shrink-0">
+            <button 
+                type="button"
+                hx-get="/tasks/{{ inst.task_id }}/edit"
+                hx-target="#edit-modal-body"
+                @click="showEditModal = true"
+                title="Chỉnh sửa" 
+                class="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+            >
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+
+            {% if inst.status.value == 'pending' %}
+            <button 
+                type="button" 
+                hx-post="/tasks/{{ inst.task_id }}/skip" 
+                hx-target="#task-{{ inst.task_id }}" 
+                hx-swap="outerHTML"
+                title="Bỏ qua" 
+                class="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+            >
+                <i data-lucide="fast-forward" class="w-3.5 h-3.5"></i>
+            </button>
+            {% endif %}
+
+            <button 
+                type="button" 
+                hx-post="/tasks/{{ inst.task_id }}/delete" 
+                hx-target="#task-{{ inst.task_id }}" 
+                hx-swap="outerHTML swap:200ms"
+                hx-confirm="Bạn có chắc chắn muốn xóa task này?"
+                title="Xóa" 
+                class="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
+            >
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Middle: Task Description (if any) -->
+    {% if inst.task.description %}
+        <p class="text-xs {% if inst.status.value == 'completed' %}text-slate-400 dark:text-zinc-600{% else %}text-slate-600 dark:text-zinc-400{% endif %} leading-relaxed break-words pl-8">
+            {{ inst.task.description }}
+        </p>
+    {% endif %}
+
+    <!-- Bottom Row: Badges (Spaced out, clean tags) -->
+    <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-zinc-800/80 pl-8">
+        <!-- Recurring Badge -->
+        {% if inst.task.task_type.value == 'recurring' %}
+            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-900/60 px-1.5 py-0.5 rounded-md uppercase">
+                <i data-lucide="repeat" class="w-2.5 h-2.5"></i>
+                <span>{{ inst.task.repeat_type.value }}</span>
+            </span>
+        {% endif %}
+
+        <!-- Priority Badge -->
+        {% if inst.task.priority.value == 'high' %}
+            <span class="text-[10px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 px-1.5 py-0.5 rounded-md uppercase">High</span>
+        {% elif inst.task.priority.value == 'medium' %}
+            <span class="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 px-1.5 py-0.5 rounded-md uppercase">Med</span>
+        {% else %}
+            <span class="text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 px-1.5 py-0.5 rounded-md uppercase">Low</span>
+        {% endif %}
+
+        <!-- Category Badge -->
+        {% if inst.task.category %}
+            <span class="text-[10px] font-medium text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-[#18181b] border border-slate-200 dark:border-zinc-800 px-1.5 py-0.5 rounded-md inline-flex items-center gap-1">
+                <i data-lucide="{{ inst.task.category.icon or 'folder' }}" class="w-2.5 h-2.5 text-slate-400 dark:text-zinc-500"></i>
+                <span>{{ inst.task.category.name }}</span>
+            </span>
+        {% endif %}
+
+        <!-- Skipped Badge -->
+        {% if inst.status.value == 'skipped' %}
+            <span class="text-[10px] font-bold text-slate-500 bg-slate-200 dark:bg-zinc-800 px-1.5 py-0.5 rounded-md uppercase">Skipped</span>
+        {% endif %}
+    </div>
+</div>
+
+{% if oob_progress %}
+    {% include "partials/progress.html" with context %}
+{% endif %}
