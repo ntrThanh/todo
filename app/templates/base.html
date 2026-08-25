@@ -18,31 +18,8 @@
         })();
     </script>
 
-    <!-- Tailwind CSS (Local Vendor) -->
-    <script src="{{ url_for('static', path='vendor/tailwind.cdn.js') }}"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            50: '#ecfdf5',
-                            100: '#d1fae5',
-                            500: '#10b981',
-                            600: '#059669',
-                            700: '#047857',
-                        },
-                        darkCard: '#131c2e',
-                        darkBg: '#0b1120',
-                    },
-                    fontFamily: {
-                        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Compiled Tailwind CSS (Local Static) -->
+    <link rel="stylesheet" href="{{ url_for('static', path='css/tailwind.css') }}">
 
     <!-- Typography Fonts (Local Static) -->
     <link rel="stylesheet" href="{{ url_for('static', path='fonts/fonts.css') }}">
