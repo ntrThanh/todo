@@ -1,25 +1,31 @@
-// Initialize Lucide icons and Sortable on page load
-document.addEventListener('DOMContentLoaded', () => {
-    if (window.lucide) {
+// Initialize Lucide icons with retry logic for high reliability
+function renderLucideIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
+    } else {
+        setTimeout(() => {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }, 150);
     }
+}
+
+// Page load event
+document.addEventListener('DOMContentLoaded', () => {
+    renderLucideIcons();
     initSidebarResizer();
     initSortableDashboard();
 });
 
-// Re-initialize Lucide icons and Sortable after HTMX content swap
+// Re-initialize after HTMX content swap & settle
 document.addEventListener('htmx:afterSwap', () => {
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
+    renderLucideIcons();
     initSortableDashboard();
 });
 
-// Re-initialize Lucide icons after HTMX settle
 document.addEventListener('htmx:afterSettle', () => {
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
+    renderLucideIcons();
     initSortableDashboard();
 });
 
