@@ -18,8 +18,8 @@
         })();
     </script>
 
-    <!-- Tailwind CSS (Play CDN) -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind CSS (Local Vendor) -->
+    <script src="{{ url_for('static', path='vendor/tailwind.cdn.js') }}"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -49,17 +49,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
-    <!-- HTMX -->
-    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <!-- HTMX (Local Vendor) -->
+    <script src="{{ url_for('static', path='vendor/htmx.min.js') }}"></script>
 
-    <!-- Alpine.js -->
-    <script defer src="https://unpkg.com/alpinejs@3.14.0/dist/cdn.min.js"></script>
+    <!-- Alpine.js (Local Vendor) -->
+    <script defer src="{{ url_for('static', path='vendor/alpine.min.js') }}"></script>
 
-    <!-- Lucide Icons (Official UMD Build) -->
-    <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.js"></script>
+    <!-- Lucide Icons (Local Vendor) -->
+    <script src="{{ url_for('static', path='vendor/lucide.min.js') }}"></script>
 
-    <!-- SortableJS (Smooth Drag & Drop Engine) -->
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+    <!-- SortableJS (Local Vendor) -->
+    <script src="{{ url_for('static', path='vendor/sortable.min.js') }}"></script>
 
     <!-- Custom Micro-animations & Styles -->
     <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
