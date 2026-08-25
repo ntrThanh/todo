@@ -44,10 +44,8 @@
         }
     </script>
 
-    <!-- Google Fonts: Plus Jakarta Sans -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Typography Fonts (Local Static) -->
+    <link rel="stylesheet" href="{{ url_for('static', path='fonts/fonts.css') }}">
 
     <!-- HTMX (Local Vendor) -->
     <script src="{{ url_for('static', path='vendor/htmx.min.js') }}"></script>
