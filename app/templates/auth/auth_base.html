@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Đăng nhập - Daily Todo{% endblock %}</title>
+
+    <!-- Prevent Theme Flash -->
+    <script>
+        (function() {
+            const storedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (storedTheme === 'dark' || (!storedTheme && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
+    </script>
+
+    <!-- Tailwind CSS (Play CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Alpine.js -->
+    <script defer src="https://unpkg.com/alpinejs@3.14.0/dist/cdn.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+</head>
+<body 
+    class="min-h-full bg-slate-50 dark:bg-black text-slate-800 dark:text-zinc-100 transition-colors duration-200 font-sans flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-x-hidden"
+    x-data="{
+        isDark: document.documentElement.classList.contains('dark'),
+        toggleTheme() {
+            this.isDark = !this.isDark;
+            if (this.isDark) {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            }
+            this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        }
+    }"
+>
+    <!-- Background Gradient Circles -->
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-emerald-500/10 dark:bg-emerald-500/5 blur-3xl pointer-events-none rounded-full"></div>
+    <div class="absolute bottom-0 right-0 translate-x-1/3 translate-y-1/3 w-96 h-96 bg-teal-500/10 dark:bg-teal-500/5 blur-3xl pointer-events-none rounded-full"></div>
+
+    <!-- Theme Toggle Fixed Button -->
+    <div class="fixed top-5 right-5 z-50">
+        <button 
+            @click="toggleTheme()" 
+            type="button" 
+            class="p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-sm hover:shadow text-slate-600 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all active:scale-95"
+            title="Đổi giao diện Sáng / Tối"
+        >
+            <i x-show="!isDark" data-lucide="moon" class="w-4 h-4"></i>
+            <i x-show="isDark" data-lucide="sun" class="w-4 h-4"></i>
+        </button>
+    </div>
+
+    <!-- Auth Container -->
+    <div class="sm:mx-auto sm:w-full sm:max-w-md relative z-10 px-4">
+        <!-- Logo & Header -->
+        <div class="text-center mb-6">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-600 text-white font-bold text-xl shadow-lg shadow-emerald-600/30 mb-3">
+                <i data-lucide="check" class="w-6 h-6 stroke-[3]"></i>
+            </div>
+            <h2 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Daily Todo
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1 font-medium">
+                Personal Task Manager & Focus Workspace
+            </p>
+        </div>
+
+        {% block auth_content %}{% endblock %}
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+        });
+    </script>
+</body>
+</html>
