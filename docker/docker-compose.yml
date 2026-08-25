@@ -5,7 +5,7 @@ services:
       dockerfile: docker/Dockerfile
     container_name: todo_app
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8082:8000"
     volumes:
       - ../data:/app/data
     env_file:
