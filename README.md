@@ -1,6 +1,6 @@
 # Personal Daily Todo Web App
 
-[![CI Pipeline](https://github.com/username/todo-app/actions/workflows/ci.yml/badge.svg)](https://github.com/username/todo-app/actions/workflows/ci.yml)
+[![CI Pipeline](https://github.com/ntrThanh/todo/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ntrThanh/todo/actions/workflows/ci.yml)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.111.0-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com)
 [![Docker](https://img.shields.io/badge/Docker-GHCR-2496ED.svg?logo=docker)](https://github.com/features/packages)
