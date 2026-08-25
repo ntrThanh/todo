@@ -1,0 +1,154 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  pull_request:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint & Code Style
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Ruff
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff
+
+      - name: Run Ruff Lint check
+        run: ruff check app tests scripts
+
+      - name: Run Ruff Format check
+        run: ruff format --check app tests scripts
+
+  test:
+    name: Test & Coverage (Python ${{ matrix.python-version }})
+    needs: lint
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12"]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest-cov
+
+      - name: Create required data directory
+        run: mkdir -p data
+
+      - name: Run Pytest with Coverage
+        run: |
+          pytest --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml
+
+      - name: Upload Coverage Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report-py${{ matrix.python-version }}
+          path: coverage.xml
+          retention-days: 7
+
+  security:
+    name: Security Vulnerability Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-audit
+
+      - name: Audit Dependencies
+        run: |
+          pip-audit -r requirements.txt
+
+  docker-smoke-test:
+    name: Docker Build & Health Check
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: docker/Dockerfile
+          load: true
+          tags: todo-app:smoke-test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Start container
+        run: |
+          docker run -d \
+            --name todo-app-test \
+            -p 8000:8000 \
+            -e ENVIRONMENT=production \
+            -e SECRET_KEY=ci-test-secret-key \
+            todo-app:smoke-test
+
+      - name: Verify Container Health Check
+        run: |
+          echo "Waiting for app to start..."
+          for i in {1..15}; do
+            if curl -s -f http://localhost:8000/health; then
+              echo ""
+              echo "Health check PASSED!"
+              exit 0
+            fi
+            echo "Attempt $i failed, waiting 2s..."
+            sleep 2
+          done
+          echo "Health check TIMED OUT!"
+          docker logs todo-app-test
+          exit 1
+
+      - name: Stop and cleanup container
+        if: always()
+        run: |
+          docker stop todo-app-test || true
+          docker rm todo-app-test || true
