@@ -1,0 +1,134 @@
+<div id="manage-categories-modal-body" class="p-5 sm:p-6 space-y-5">
+    <!-- Header -->
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
+        <div class="flex items-center gap-2">
+            <!-- Back to Settings Button -->
+            <button 
+                type="button" 
+                @click="showManageCategoryModal = false; showSettingsModal = true"
+                class="p-1.5 text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg transition-colors -ml-1"
+                title="Quay lại Cài đặt"
+            >
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </button>
+
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Quản lý danh mục</h3>
+                <span class="text-[10px] text-slate-400 dark:text-zinc-500">Thêm, sửa tên, đổi icon, màu sắc và xóa danh mục</span>
+            </div>
+        </div>
+        <button type="button" @click="showManageCategoryModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors">
+            <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+    </div>
+
+    <!-- Quick Add Button -->
+    <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-600 dark:text-zinc-400">
+            Hiện có <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ categories_with_count | length }}</span> danh mục
+        </span>
+        <button 
+            type="button" 
+            @click="showManageCategoryModal = false; showAddCategoryModal = true"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-semibold rounded-lg shadow-sm shadow-emerald-600/20 transition-all"
+        >
+            <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[3]"></i>
+            <span>Thêm danh mục</span>
+        </button>
+    </div>
+
+    <!-- Categories List -->
+    <div class="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+        {% if categories_with_count %}
+            {% for cat in categories_with_count %}
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#121215] border border-slate-200/80 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 transition-all">
+                <div class="flex items-center gap-3 min-w-0">
+                    <!-- Category Icon with theme color background -->
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0
+                        {% if cat.color == 'blue' %}bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400
+                        {% elif cat.color == 'indigo' %}bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400
+                        {% elif cat.color == 'purple' %}bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400
+                        {% elif cat.color == 'pink' %}bg-pink-100 dark:bg-pink-950/60 text-pink-600 dark:text-pink-400
+                        {% elif cat.color == 'rose' %}bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400
+                        {% elif cat.color == 'amber' %}bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400
+                        {% elif cat.color == 'orange' %}bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400
+                        {% elif cat.color == 'teal' %}bg-teal-100 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400
+                        {% elif cat.color == 'cyan' %}bg-cyan-100 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-400
+                        {% elif cat.color == 'slate' %}bg-slate-200 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300
+                        {% else %}bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400{% endif %}">
+                        <i data-lucide="{{ cat.icon or 'folder' }}" class="w-4 h-4"></i>
+                    </div>
+
+                    <div class="min-w-0">
+                        <span class="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate block">
+                            {{ cat.name }}
+                        </span>
+                        <span class="text-[11px] text-slate-400 dark:text-zinc-500">
+                            {{ cat.task_count }} công việc
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons: Edit & Delete -->
+                <div class="flex items-center gap-1 flex-shrink-0">
+                    <button 
+                        type="button" 
+                        hx-get="/categories/{{ cat.id }}/edit"
+                        hx-target="#edit-category-modal-container"
+                        hx-swap="innerHTML"
+                        @click="showManageCategoryModal = false; showEditCategoryModal = true"
+                        class="p-1.5 text-slate-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 rounded-lg transition-colors"
+                        title="Chỉnh sửa danh mục"
+                    >
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+
+                    <button 
+                        type="button" 
+                        hx-post="/categories/{{ cat.id }}/delete"
+                        hx-target="#manage-categories-modal-body"
+                        hx-swap="outerHTML"
+                        hx-confirm="Bạn có chắc chắn muốn xóa danh mục '{{ cat.name }}'? Các công việc thuộc danh mục này sẽ chuyển sang trạng thái Không phân loại."
+                        class="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors"
+                        title="Xóa danh mục"
+                    >
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="p-8 text-center bg-slate-50 dark:bg-[#121215] rounded-xl border border-dashed border-slate-200 dark:border-zinc-800">
+                <i data-lucide="folder" class="w-8 h-8 text-slate-400 mx-auto mb-2 opacity-50"></i>
+                <p class="text-xs text-slate-500 dark:text-zinc-400">Chưa có danh mục nào.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Footer -->
+    <div class="pt-2 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between">
+        <!-- Back button -->
+        <button 
+            type="button" 
+            @click="showManageCategoryModal = false; showSettingsModal = true"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-800 rounded-lg transition-colors"
+        >
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Trở về Cài đặt</span>
+        </button>
+
+        <!-- Close button -->
+        <button 
+            type="button" 
+            @click="showManageCategoryModal = false"
+            class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 rounded-lg transition-colors"
+        >
+            Đóng
+        </button>
+    </div>
+</div>
+
+<!-- Out-of-band swap to update sidebar categories list when deleted from manager -->
+<div id="sidebar-categories-list" hx-swap-oob="outerHTML">
+    {% include "partials/sidebar_categories.html" with context %}
+</div>

@@ -1,0 +1,66 @@
+<div id="sidebar-categories-list" class="space-y-1">
+    {% for cat in categories_with_count %}
+    <div class="group relative flex items-center rounded-lg text-xs font-medium transition-colors {% if cat.is_selected %}bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold{% else %}text-slate-600 dark:text-zinc-400 hover:bg-slate-100/70 dark:hover:bg-[#141417] hover:text-slate-900 dark:hover:text-zinc-200{% endif %}"
+         :class="isCollapsed() ? 'justify-center p-2.5' : 'justify-between px-2.5 py-1.5'">
+        
+        <!-- Category Link -->
+        <a 
+            href="/?category_id={{ cat.id }}" 
+            class="flex items-center gap-2.5 overflow-hidden flex-1 py-0.5"
+            :title="isCollapsed() ? '{{ cat.name }} ({{ cat.task_count }})' : ''"
+        >
+            <!-- Icon with theme color -->
+            <div class="flex-shrink-0 flex items-center justify-center">
+                <i data-lucide="{{ cat.icon or 'folder' }}" class="w-4 h-4 
+                    {% if cat.color == 'blue' %}text-blue-500
+                    {% elif cat.color == 'indigo' %}text-indigo-500
+                    {% elif cat.color == 'purple' %}text-purple-500
+                    {% elif cat.color == 'pink' %}text-pink-500
+                    {% elif cat.color == 'rose' %}text-rose-500
+                    {% elif cat.color == 'amber' %}text-amber-500
+                    {% elif cat.color == 'orange' %}text-orange-500
+                    {% elif cat.color == 'teal' %}text-teal-500
+                    {% elif cat.color == 'cyan' %}text-cyan-500
+                    {% elif cat.color == 'slate' %}text-slate-400 dark:text-zinc-500
+                    {% else %}text-emerald-500{% endif %}"></i>
+            </div>
+            <span x-show="!isCollapsed()" class="truncate">{{ cat.name }}</span>
+        </a>
+
+        <!-- Right Side: Count Badge & Hover Actions (Only in Expanded Mode) -->
+        <div x-show="!isCollapsed()" class="flex items-center gap-1 flex-shrink-0">
+            <!-- Count badge (Hidden on group hover if actions available) -->
+            <span class="group-hover:hidden text-[10px] font-medium text-slate-400 dark:text-zinc-500 bg-slate-100 dark:bg-[#18181b] px-1.5 py-0.5 rounded border border-slate-200/60 dark:border-zinc-800">
+                {{ cat.task_count }}
+            </span>
+
+            <!-- Quick Action Buttons (Show on hover) -->
+            <div class="hidden group-hover:flex items-center gap-0.5">
+                <button 
+                    type="button" 
+                    hx-get="/categories/{{ cat.id }}/edit"
+                    hx-target="#edit-category-modal-container"
+                    hx-swap="innerHTML"
+                    @click.stop="showEditCategoryModal = true"
+                    class="p-1 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-zinc-800 rounded transition-colors"
+                    title="Sửa danh mục"
+                >
+                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                </button>
+                <button 
+                    type="button" 
+                    hx-post="/categories/{{ cat.id }}/delete"
+                    hx-target="#sidebar-categories-list"
+                    hx-swap="outerHTML"
+                    hx-confirm="Xóa danh mục '{{ cat.name }}'? Các công việc sẽ chuyển về Không phân loại."
+                    @click.stop
+                    class="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-white dark:hover:bg-zinc-800 rounded transition-colors"
+                    title="Xóa danh mục"
+                >
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>

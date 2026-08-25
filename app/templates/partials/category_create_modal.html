@@ -1,0 +1,179 @@
+<form 
+    id="add-category-form"
+    hx-post="/categories" 
+    hx-target="#add-category-form-container" 
+    hx-swap="innerHTML"
+    class="p-5 sm:p-6 space-y-4"
+    x-data="{
+        catName: '{{ (form_data.name if form_data else '') | e }}',
+        catIcon: '{{ (form_data.icon if form_data else 'folder') }}',
+        catColor: '{{ (form_data.color if form_data else 'emerald') }}'
+    }"
+>
+    <!-- Error Alert if validation failed -->
+    {% if error %}
+    <div id="add-category-error" class="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-semibold rounded-lg flex items-center gap-2 htmx-fade-in">
+        <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500 flex-shrink-0"></i>
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <!-- Header -->
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
+        <div class="flex items-center gap-2">
+            <!-- Back Button -->
+            <button 
+                type="button" 
+                @click="showAddCategoryModal = false; showManageCategoryModal = true; if(window.htmx) htmx.ajax('GET', '/categories/manager', {target: '#manage-categories-modal-container', swap: 'innerHTML'});" 
+                class="p-1.5 text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg transition-colors -ml-1"
+                title="Quay lại danh sách"
+            >
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </button>
+
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Thêm danh mục mới</h3>
+                <span class="text-[10px] text-slate-400 dark:text-zinc-500">Phân loại các công việc của bạn</span>
+            </div>
+        </div>
+        <button type="button" @click="showAddCategoryModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors">
+            <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+    </div>
+
+    <!-- Live Preview -->
+    <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#121215] border border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+        <span class="text-[11px] font-medium text-slate-500 dark:text-zinc-400">Xem trước hiển thị:</span>
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold"
+             :class="{
+                 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800': catColor === 'emerald',
+                 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800': catColor === 'blue',
+                 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800': catColor === 'indigo',
+                 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800': catColor === 'purple',
+                 'bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 border-pink-200 dark:border-pink-800': catColor === 'pink',
+                 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800': catColor === 'rose',
+                 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800': catColor === 'amber',
+                 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800': catColor === 'teal',
+                 'bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800': catColor === 'cyan',
+                 'bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800': catColor === 'orange',
+                 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 border-slate-200 dark:border-zinc-700': catColor === 'slate'
+             }">
+            <i :data-lucide="catIcon" class="w-4 h-4"></i>
+            <span x-text="catName || 'Tên danh mục'"></span>
+        </div>
+    </div>
+
+    <!-- Category Name -->
+    <div>
+        <label class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">Tên danh mục <span class="text-rose-500">*</span></label>
+        <input 
+            type="text" 
+            name="name" 
+            x-model="catName"
+            required 
+            placeholder="Ví dụ: Dự án A, Tài chính, Gia đình, Thể thao..."
+            class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-[#121215] text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-zinc-800 rounded-lg focus:bg-white dark:focus:bg-[#18181b] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors placeholder:text-slate-400 dark:placeholder:text-zinc-500"
+            autofocus
+        >
+    </div>
+
+    <!-- Icon Selection -->
+    <div>
+        <label class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">Biểu tượng (Icon)</label>
+        <select 
+            name="icon" 
+            x-model="catIcon"
+            @change="$nextTick(() => { if (window.lucide) window.lucide.createIcons(); })"
+            class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-[#121215] text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-zinc-800 rounded-lg focus:bg-white dark:focus:bg-[#18181b] focus:outline-none focus:border-emerald-500"
+        >
+            <option value="folder">📁 Thư mục (folder)</option>
+            <option value="briefcase">💼 Công việc (briefcase)</option>
+            <option value="user">👤 Cá nhân (user)</option>
+            <option value="heart-pulse">❤️ Sức khỏe (heart-pulse)</option>
+            <option value="book-open">📖 Học tập (book-open)</option>
+            <option value="star">⭐ Quan trọng (star)</option>
+            <option value="tag">🏷️ Nhãn (tag)</option>
+            <option value="zap">⚡ Nhanh / Khẩn (zap)</option>
+            <option value="shopping-bag">🛍️ Mua sắm (shopping-bag)</option>
+            <option value="code">💻 Lập trình (code)</option>
+            <option value="coffee">☕ Thư giãn (coffee)</option>
+            <option value="home">🏠 Nhà cửa (home)</option>
+            <option value="graduation-cap">🎓 Đào tạo (graduation-cap)</option>
+            <option value="music">🎵 Âm nhạc (music)</option>
+            <option value="plane">✈️ Du lịch (plane)</option>
+            <option value="trophy">🏆 Mục tiêu (trophy)</option>
+            <option value="dumbbell">🏋️ Thể thao (dumbbell)</option>
+            <option value="sparkles">✨ Cảm hứng (sparkles)</option>
+            <option value="flame">🔥 Ưu tiên cao (flame)</option>
+            <option value="compass">🧭 Định hướng (compass)</option>
+        </select>
+    </div>
+
+    <!-- Color Theme -->
+    <div>
+        <label class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">Màu sắc đại diện</label>
+        <input type="hidden" name="color" :value="catColor">
+        <div class="grid grid-cols-6 sm:grid-cols-11 gap-1.5">
+            <button type="button" @click="catColor = 'emerald'" :class="catColor === 'emerald' ? 'ring-2 ring-offset-2 ring-emerald-500' : 'opacity-70 hover:opacity-100'" class="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center text-white transition-all shadow-sm" title="Emerald">
+                <i x-show="catColor === 'emerald'" data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </button>
+            <button type="button" @click="catColor = 'blue'" :class="catColor === 'blue' ? 'ring-2 ring-offset-2 ring-blue-500' : 'opacity-70 hover:opacity-100'" class="w-7 h-7 rounded-lg bg-blue-500 flex items-center justify-center text-white transition-all shadow-sm" title="Blue">
+                <i x-show="catColor === 'blue'" data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </button>
+            <button type="button" @click="catColor = 'indigo'" :class="catColor === 'indigo' ? 'ring-2 ring-offset-2 ring-indigo-500' : 'opacity-70 hover:opacity-100'" class="w-7 h-7 rounded-lg bg-indigo-500 flex items-center justify-center text-white transition-all shadow-sm" title="Indigo">
+                <i x-show="catColor === 'indigo'" data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </button>
+            <button type="button" @click="catColor = 'purple'" :class="catColor === 'purple' ? 'ring-2 ring-offset-2 ring-purple-500' : 'opacity-70 hover:opacity-100'" class="w-7 h-7 rounded-lg bg-purple-500 flex items-center justify-center text-white transition-all shadow-sm" title="Purple">
+                <i x-show="catColor === 'purple'" data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </button>
+            <button type="button" @click="catColor = 'pink'" :class="catColor === 'pink' ? 'ring-2 ring-offset-2 ring-pink-500' : 'opacity-70 hover:opacity-100'" class="w-7 h-7 rounded-lg bg-pink-500 flex items-center justify-center text-white transition-all shadow-sm" title="Pink">
+                <i x-show="catColor === 'pink'" data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </button>
+            <button type="button" @click="catColor = 'rose'" :class="catColor === 'rose' ? 'ring-2 ring-offset-2 ring-rose-500' : 'opacity-70 hover:opacity-100'" class="w-7 h-7 rounded-lg bg-rose-500 flex items-center justify-center text-white transition-all shadow-sm" title="Rose">
+                <i x-show="catColor === 'rose'" data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </button>
+            <button type="button" @click="catColor = 'amber'" :class="catColor === 'amber' ? 'ring-2 ring-offset-2 ring-amber-500' : 'opacity-70 hover:opacity-100'" class="w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center text-white transition-all shadow-sm" title="Amber">
+                <i x-show="catColor === 'amber'" data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </button>
+            <button type="button" @click="catColor = 'orange'" :class="catColor === 'orange' ? 'ring-2 ring-offset-2 ring-orange-500' : 'opacity-70 hover:opacity-100'" class="w-7 h-7 rounded-lg bg-orange-500 flex items-center justify-center text-white transition-all shadow-sm" title="Orange">
+                <i x-show="catColor === 'orange'" data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </button>
+            <button type="button" @click="catColor = 'teal'" :class="catColor === 'teal' ? 'ring-2 ring-offset-2 ring-teal-500' : 'opacity-70 hover:opacity-100'" class="w-7 h-7 rounded-lg bg-teal-500 flex items-center justify-center text-white transition-all shadow-sm" title="Teal">
+                <i x-show="catColor === 'teal'" data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </button>
+            <button type="button" @click="catColor = 'cyan'" :class="catColor === 'cyan' ? 'ring-2 ring-offset-2 ring-cyan-500' : 'opacity-70 hover:opacity-100'" class="w-7 h-7 rounded-lg bg-cyan-500 flex items-center justify-center text-white transition-all shadow-sm" title="Cyan">
+                <i x-show="catColor === 'cyan'" data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </button>
+            <button type="button" @click="catColor = 'slate'" :class="catColor === 'slate' ? 'ring-2 ring-offset-2 ring-slate-500' : 'opacity-70 hover:opacity-100'" class="w-7 h-7 rounded-lg bg-slate-500 flex items-center justify-center text-white transition-all shadow-sm" title="Slate">
+                <i x-show="catColor === 'slate'" data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Submit & Cancel -->
+    <div class="pt-3 flex items-center justify-between border-t border-slate-100 dark:border-zinc-800">
+        <button 
+            type="button" 
+            @click="showAddCategoryModal = false; showManageCategoryModal = true; if(window.htmx) htmx.ajax('GET', '/categories/manager', {target: '#manage-categories-modal-container', swap: 'innerHTML'});"
+            class="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-800 rounded-lg transition-colors"
+        >
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Quay lại</span>
+        </button>
+
+        <button 
+            type="submit" 
+            class="px-5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-lg shadow-sm shadow-emerald-600/20 transition-all flex items-center gap-1.5"
+        >
+            <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            <span>Tạo danh mục</span>
+        </button>
+    </div>
+</form>
+
+{% if success_category %}
+    <!-- Out-of-band swap to update sidebar categories list -->
+    <div id="sidebar-categories-list" hx-swap-oob="outerHTML">
+        {% include "partials/sidebar_categories.html" with context %}
+    </div>
+{% endif %}
